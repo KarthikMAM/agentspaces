@@ -1,0 +1,46 @@
+# AgentSpaces ACP client.
+#
+# Wraps the executor-independent `agent-client-protocol` SDK into a thin client
+# the rest of the system drives: it launches an agent provider over stdio,
+# answers permission requests against an autopilot decision, surfaces the raw
+# `session/update` stream, and exposes the session lifecycle (new / load /
+# resume / prompt / cancel). It performs NO normalization — turning updates into
+# domain cards is a separate crate's job. Every shared dependency is inherited
+# from the workspace manifest so the whole workspace resolves one dependency
+# tree.
+[package]
+name = "acp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces ACP client: launches and drives agent providers over stdio."
+
+[dependencies]
+# The domain seam traits (ProviderTransport, Session) this crate implements, plus
+# the ProviderSpec / Provider / CoreError types it maps to and from. Imported as
+# `agentspaces_core` because that crate's library target is renamed to avoid
+# shadowing the standard-library `core` crate.
+agentspaces_core = { path = "../core", package = "core" }
+# The Agent Client Protocol SDK: roles, the connection builder, the stdio agent
+# transport, and the v1 schema message types.
+agent-client-protocol = { workspace = true }
+# thiserror backs the AcpError enum surfaced at the crate boundary.
+thiserror = { workspace = true }
+# tokio's `sync` provides the unbounded channel the raw session/update stream is
+# surfaced over; the wider runtime features are dev-only (see below).
+tokio = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+# The async runtime + macros drive the in-process mock-provider integration tests.
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }
+# serde derive + serde_json deserialize the scripted session/update transcripts
+# in tests/fixtures/. serde_json is already in the resolved tree via
+# agent-client-protocol, so this declares no new transitive dependency.
+serde = { workspace = true }
+serde_json = "1"
+
+[lints]
+workspace = true

@@ -1,0 +1,105 @@
+# AgentSpaces durable store.
+#
+# The single-writer SQLite actor plus the read-only connection pool that back
+# the durable event log, full-text search, vector search, content-addressed
+# bodies, and crash-safe hot/cold archival. Implements the `Store` seam from
+# `crates/core`, so the gateway consumes it against one fixed interface.
+#
+# Semantic (vector-embedding) search is gated behind the optional `semantic`
+# feature: the local ONNX embedder pulls `fastembed` + `ort`, which require the
+# ONNX-Runtime native library and a provisioned model on disk. When the feature
+# is off — or the model is absent at runtime — search degrades cleanly to
+# FTS5 keyword ranking, which is always compiled and always works. This keeps
+# the build green on hosts that cannot provision the native runtime offline
+# while leaving the full hybrid path one feature flag away.
+[package]
+name = "store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces durable store: single-writer SQLite actor, FTS5 + vector search, content-addressed bodies, crash-safe archival."
+
+[dependencies]
+# The domain hub: the Store seam this crate implements plus every event/card type.
+agentspaces_core = { path = "../core", package = "core" }
+# serde + msgpack encode the normalized Card into the events.card BLOB column.
+serde = { workspace = true }
+serde_bytes = { workspace = true }
+rmp-serde = { workspace = true }
+# thiserror backs the StoreError library enum mapped to CoreError at the seam.
+thiserror = { workspace = true }
+# async-trait makes the Store impl object-safe behind `dyn Store`.
+async-trait = { workspace = true }
+# tokio drives the writer actor, the offload pool, and the async Store methods.
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
+# tokio-util provides the runtime-agnostic CancellationToken used by archive_idle.
+tokio-util = { workspace = true }
+# rusqlite (bundled SQLite) owns the writer connection and the read-only pool.
+rusqlite = { workspace = true }
+# sqlite-vec registers the vec0 virtual table for brute-force KNN search.
+sqlite-vec = { workspace = true }
+# zstd compresses content-addressed bodies off the reactor.
+zstd = { workspace = true }
+# blake3 (rayon feature) content-addresses bodies; large bodies hash off-reactor.
+blake3 = { workspace = true }
+# rayon hosts the data-parallel large-body hashing pool.
+rayon = { workspace = true }
+# tracing emits the structured commit / archival / degrade spans and metrics.
+tracing = { workspace = true }
+# fastembed + ort are the optional local embedder; see the `semantic` feature.
+#
+# These two are pinned directly (not `workspace = true`) so the semantic feature
+# can select the rustls TLS backend. The workspace defaults route fastembed and
+# ort through `native-tls`, which needs a system OpenSSL development package that
+# is not present on every build host; `tls-rustls` provisions the ONNX-Runtime
+# native library over a vendored rustls stack with no system dependency. The ort
+# requirement stays the exact `=2.0.0-rc.12` that fastembed 5.17.2 pins
+# transitively, so Cargo still resolves a single ort / ONNX-Runtime tree. The
+# local embedding path (`try_new_from_user_defined`) needs neither `hf-hub` nor
+# `image-models`, so both are left off to keep the dependency surface minimal.
+fastembed = { version = "5.17.2", default-features = false, features = ["ort-download-binaries-rustls-tls"], optional = true }
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "ndarray", "download-binaries", "tls-rustls", "copy-dylibs", "api-24"], optional = true }
+
+[dev-dependencies]
+# tempfile gives each test an isolated on-disk database directory it owns.
+tempfile = "3"
+# rmp-serde round-trips cards in tests; tokio drives the async store under test.
+rmp-serde = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"] }
+# criterion drives the commit-path / embedding / vector-search / archival benches.
+# default features off: the latency micro-benches need neither the HTML/plotters
+# report stack nor the cargo-criterion shim, only the core harness.
+criterion = { version = "0.5", default-features = false }
+
+[features]
+# FTS5-only by default: the vector path stays available (vec0 is always linked),
+# but the heavyweight local embedder that fills it is opt-in.
+default = []
+# Enables the local ONNX embedder (fastembed + ort). Requires the ONNX-Runtime
+# native library and a provisioned model under models/; absent either, the
+# search path falls back to FTS5 keyword ranking at runtime.
+semantic = ["dep:fastembed", "dep:ort"]
+
+[lints]
+workspace = true
+
+# Each bench provides its own criterion entry point, so the default libtest
+# harness is disabled per target.
+[[bench]]
+name = "commit_path"
+harness = false
+
+[[bench]]
+name = "embed_gen"
+harness = false
+
+[[bench]]
+name = "vector_search"
+harness = false
+
+[[bench]]
+name = "archival_sweep"
+harness = false

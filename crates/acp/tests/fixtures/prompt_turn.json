@@ -1,0 +1,13 @@
+{
+  "updates": [
+    {
+      "sessionUpdate": "agent_message_chunk",
+      "content": { "type": "text", "text": "Working on the task" }
+    },
+    {
+      "sessionUpdate": "agent_thought_chunk",
+      "content": { "type": "text", "text": "considering the options" }
+    }
+  ],
+  "stop_reason": "end_turn"
+}

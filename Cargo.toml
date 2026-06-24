@@ -1,0 +1,103 @@
+# AgentSpaces — Cargo workspace manifest.
+#
+# Pins every SHARED dependency at exact versions so each member
+# crate inherits one resolved tree via `<dep>.workspace = true`. Reproducibility
+# rests on this manifest PLUS the committed Cargo.lock (deliberately NOT
+# gitignored), which pins the fully resolved dependency tree so every build
+# resolves identical versions.
+#
+# Pinning policy:
+#   * 1.x+ crates  -> caret requirement (locks the major; allows minor + patch).
+#   * 0.x crates   -> full minor.patch caret (locks the breaking minor axis;
+#                     allows only patch updates) — the tightest safe pre-1.0 pin.
+#   * `ort`        -> EXACT `=` pin matching fastembed 5.17.2's transitive pin so
+#                     Cargo resolves ONE ONNX-Runtime tree.
+#   * `getrandom`  -> held at "0.2" to fence out the API-breaking 0.3 line, where
+#                     `getrandom(&mut buf)` was renamed `fill`.
+
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+# Shared package metadata. Member crates opt in per field via `<field>.workspace = true`.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+repository = "https://github.com/KarthikMAM/agentspaces"
+authors = ["Karthik M A M"]
+
+[workspace.dependencies]
+# --- Serialization (serde MUST enable `derive`) ---
+serde = { version = "1.0.228", features = ["derive"] }
+serde_bytes = "0.11"                 # avoids ~50% msgpack overhead on Vec<u8> card fields
+rmp-serde = "1.3.1"
+schemars = "1.0"                     # JSON Schema derive for the MCP run_role args
+serde_json = "1"                     # JSON value (de)serialization at the MCP boundary
+
+# --- Error handling ---
+thiserror = "2.0"                    # library error enums
+anyhow = "1.0"                       # binary boundary
+
+# --- Async runtime + concurrency ---
+tokio = "1.52"
+tokio-util = "0.7"                   # runtime-agnostic CancellationToken re-exported by crates/core
+async-trait = "0.1"
+rayon = "1.10"                       # off-reactor data-parallel CPU pool
+
+# --- Storage + search ---
+rusqlite = { version = "0.40.1", features = ["bundled", "cache", "functions"] }
+sqlite-vec = "0.1.9"
+zstd = "0.13.3"
+blake3 = { version = "1.8.5", features = ["rayon"] }
+fastembed = "5.17.2"
+ort = "=2.0.0-rc.12"                 # EXACT — one ONNX-Runtime tree shared with fastembed
+
+# --- Agent + tool protocols ---
+agent-client-protocol = "0.15.1"
+agent-client-protocol-rmcp = "0.15.1"
+rmcp = "1.7.0"                       # satisfies acp-rmcp's `rmcp ^1.2.0` -> one unified rmcp tree
+
+# --- HTTP gateway + static assets ---
+axum = "0.8.9"
+rust-embed = "8"
+mime_guess = "2.0"
+
+# --- Workflow graph ---
+petgraph = "0.8.3"
+
+# --- Security primitives ---
+getrandom = "0.2"                    # CSPRNG via getrandom(&mut buf); NOT 0.3's `fill`
+subtle = "2.6"                       # constant-time token comparison (CWE-208)
+
+# --- Observability ---
+tracing = "0.1"
+
+# Strict lint floor. Every member opts in via `[lints] workspace = true`. This is
+# consistent with `cargo clippy --workspace --all-targets -- -D warnings`;
+# clippy.toml relaxes the restriction lints inside tests, and
+# scripts/check-lints.sh adds the suppression governance that `-D warnings`
+# cannot enforce (it cannot reject an unjustified `#[allow]`).
+[workspace.lints.rust]
+unsafe_code = "deny"                 # crates/store's sqlite3_auto_extension FFI uses a justified item-level allow
+missing_docs = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# No-hacks denials: recoverable paths never panic; no stubs; no print debugging.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+# Curated relaxation: the deliberate module/error naming (core::CoreError,
+# store::StoreError, …) trips this pedantic lint. This is lint configuration, not a
+# source-level `#[allow]`, so scripts/check-lints.sh does not govern it.
+module_name_repetitions = "allow"

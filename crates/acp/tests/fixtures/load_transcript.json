@@ -1,0 +1,9 @@
+{
+  "updates": [
+    {
+      "sessionUpdate": "agent_message_chunk",
+      "content": { "type": "text", "text": "Replayed: prior turn output" }
+    }
+  ],
+  "stop_reason": "end_turn"
+}

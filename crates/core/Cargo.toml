@@ -1,0 +1,47 @@
+# AgentSpaces domain core.
+#
+# Pure domain types plus the seam traits the I/O crates implement, so the domain
+# is testable in isolation and `crates/mcp` can call role-runs without depending
+# on `crates/server`. This crate performs NO I/O: its only
+# non-serde dependencies are `async-trait` (object-safe async seam traits) and
+# `tokio-util` (a runtime-agnostic `CancellationToken` — a synchronization
+# primitive, not the tokio runtime). Every shared dependency is inherited from
+# the workspace manifest so the whole workspace resolves one dependency tree.
+[package]
+name = "core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces domain core: pure types and seam traits, no I/O."
+
+# The package is `core` (the `cargo build -p core` gate), but the LIBRARY is
+# `agentspaces_core` so neither this crate's own doctest compilation nor a
+# dependent shadows the standard-library `core` crate in the extern prelude —
+# derive macros (thiserror, async-trait) emit `::core::` paths that must resolve
+# to the sysroot. Dependents import it as `agentspaces_core`.
+[lib]
+name = "agentspaces_core"
+
+[dependencies]
+# serde inherits `features = ["derive"]` from the workspace pin.
+serde = { workspace = true }
+# serde_bytes keeps raw card/body byte fields compact over msgpack.
+serde_bytes = { workspace = true }
+# thiserror backs the CoreError library error enum.
+thiserror = { workspace = true }
+# async-trait makes the RoleRunner / Store seams object-safe (used behind `dyn`).
+async-trait = { workspace = true }
+# tokio-util provides the runtime-agnostic CancellationToken re-exported as CancelToken.
+tokio-util = { workspace = true }
+
+[dev-dependencies]
+# rmp-serde exercises every serde round-trip (incl. the serde_bytes fields) in tests.
+rmp-serde = { workspace = true }
+# tokio drives the async seam tests; rt + macros are enough for #[tokio::test].
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

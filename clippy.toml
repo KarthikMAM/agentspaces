@@ -1,0 +1,20 @@
+# Clippy policy backing the [workspace.lints.clippy] floor in Cargo.toml.
+#
+# `cargo clippy --workspace --all-targets -- -D warnings` is the gate. The
+# workspace floor DENIES `unwrap` / `expect` / `panic` / `dbg` / `print` so
+# PRODUCTION code never force-unwraps, panics on a recoverable path, or ships
+# debug output. Inside test code those restrictions are relaxed: a `#[test]` /
+# `#[tokio::test]` body MAY `.unwrap()` / `.expect()` — it is idiomatic and often
+# clearer than threading `?` through a test that never takes the error arm, and a
+# never-taken `?` Err-region otherwise drops region coverage. The complementary
+# convention — that test HELPERS (factories, fixtures, assertion helpers, mock
+# doubles: the non-`#[test]` fns) stay force-unwrap-free, returning `Result` and
+# propagating with `?` — is enforced by REVIEW, not by clippy, so a helper that
+# regresses to a force-unwrap is caught in code review rather than by this gate.
+# `msrv` stops clippy from suggesting APIs newer than the pinned toolchain floor.
+msrv = "1.96.0"
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true

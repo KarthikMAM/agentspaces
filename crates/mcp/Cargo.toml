@@ -1,0 +1,58 @@
+# AgentSpaces MCP server.
+#
+# Exposes the agents-as-tools surface: one rmcp MCP tool, `run_role`, that calls
+# the `agentspaces_core::RoleRunner` seam (implemented by `crates/server`) and
+# returns one sealed `CallToolResult`. Every call is bounded by its own timeout —
+# an MCP streamable-HTTP transport disconnect does not cancel an in-flight tool,
+# so without the explicit bound a disconnected role-run would run unbounded.
+# Depends only on `agentspaces_core`, keeping the crate graph acyclic (mcp does
+# not depend on server). Every shared dependency is inherited from the workspace
+# manifest so the whole workspace resolves one dependency tree.
+[package]
+name = "mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces MCP server exposing run_role as a bounded-timeout tool."
+
+[dependencies]
+# The domain hub: the RoleRunner seam, RunOutcome, CoreError, CancelToken, ids.
+agentspaces_core = { path = "../core", package = "core" }
+# rmcp supplies the tool-router macros, the ServerHandler, and the result types.
+# Server-side surface only: the tool-router/handler macros plus the stdio and
+# streamable-HTTP SERVER transports the run_role server is exposed over. The MCP
+# client and reqwest http-client transports are deliberately NOT enabled here —
+# this crate exposes a server handler and makes no outbound MCP calls, so a
+# client surface would be dead weight; acp-rmcp pulls the client features for the
+# crates that act as clients. Cargo unifies features per build target, so
+# `cargo build -p mcp` compiles rmcp with exactly this set, while the single rmcp
+# VERSION tree (1.7.0, satisfying acp-rmcp's `^1.2.0`) is unaffected by which
+# features any one crate selects.
+rmcp = { workspace = true, features = [
+    "server",
+    "macros",
+    "transport-io",
+    "transport-streamable-http-server",
+] }
+# schemars derives the JSON Schema for the run_role arguments (client discovery).
+schemars = { workspace = true }
+# serde derives the run_role argument deserialization at the MCP boundary.
+serde = { workspace = true }
+# tokio::time::timeout bounds each run_role call; only the time driver is used.
+tokio = { workspace = true, features = ["time"] }
+
+[dev-dependencies]
+# async-trait lets the test mocks implement the #[async_trait] RoleRunner seam.
+async-trait = { workspace = true }
+# serde_json deserializes argument payloads and renders the derived JSON Schema
+# in the argument tests; inherited from the workspace so the whole tree resolves
+# one serde_json version (MCP is a JSON protocol; this is the canonical decoder).
+serde_json = { workspace = true }
+# The bounded-timeout tests need the runtime, the test macro, timers, and Notify.
+tokio = { workspace = true, features = ["macros", "rt", "time", "sync"] }
+
+[lints]
+workspace = true

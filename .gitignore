@@ -1,0 +1,44 @@
+# --- Rust build output ---
+/target
+**/target
+
+# Cargo.lock is COMMITTED (this is an application workspace) — do not ignore it.
+# It pins the fully resolved dependency tree so every build is reproducible.
+
+# --- Frontend ---
+node_modules
+ui/node_modules
+
+# ui/dist is Vite build output, EXCEPT the committed placeholder index.html that
+# lets crates/server's rust-embed `#[folder = "ui/dist"]` compile before the
+# real SPA is built; the production build later replaces it with the real assets.
+ui/dist/*
+!ui/dist/index.html
+
+# --- SQLite databases (WAL mode) ---
+*.db
+*.db-wal
+*.db-shm
+
+# --- Coverage output ---
+coverage/
+*.lcov
+lcov.info
+tarpaulin-report.*
+
+# --- Secrets — never commit a credential (defense-in-depth) ---
+# The CSPRNG loopback token lives under the runtime WorkingDirectory, not the
+# repo tree, but these patterns stop a stray local .env, token, key, or cert from
+# ever being committed by accident.
+.env
+.env.*
+*.token
+*.key
+*.pem
+
+# --- Build-time-provisioned embedding model (ONNX + tokenizer, ~20-90 MB) ---
+# Ignored when crates/store/build.rs provisions it locally; commit it instead when
+# the model ships in-repo. The directory itself is kept (via .gitkeep) so build.rs
+# has a target on a fresh clone.
+models/*
+!models/.gitkeep
