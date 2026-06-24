@@ -1,0 +1,4 @@
+# Keeps the models/ directory tracked in git. crates/store/build.rs provisions the
+# embedding model (model.onnx + tokenizer.json) here at build time; those artifacts
+# are gitignored (see .gitignore), and this placeholder preserves the directory so
+# the build has a target on a fresh clone.

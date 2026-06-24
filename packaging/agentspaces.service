@@ -1,0 +1,56 @@
+[Unit]
+Description=AgentSpaces — local-first multi-agent workspace server
+Documentation=https://github.com/KarthikMAM/agentspaces
+# AgentSpaces binds 127.0.0.1 only and is reached via `ssh -L`, so it needs no
+# network-online ordering: the loopback interface is always up before any unit
+# starts. Pulling in network-online.target would force the distro's wait-online
+# service into the boot transaction and can delay boot, for a service that never
+# touches a real network interface.
+
+[Service]
+Type=simple
+# AgentSpaces binds 127.0.0.1 + a CSPRNG loopback token and is reachable ONLY via
+# `ssh -L`. It opens no public listener; SSH is the sole network boundary.
+ExecStart=/usr/local/bin/agentspaces
+WorkingDirectory=/var/lib/agentspaces
+Restart=on-failure
+RestartSec=5s
+
+# Run as a dedicated NON-root service account, never root. The daemon spawns ~100
+# provider subprocesses that execute arbitrary code and process prompt-injectable
+# content, so running as root would turn any provider compromise
+# into a host compromise. ASSUMPTION: the operator provisions an `agentspaces`
+# user+group (or substitutes the login account that owns the project worktrees the
+# agents edit). StateDirectory makes systemd create and chown /var/lib/agentspaces
+# (mode 0700) to that account, matching the 0600/0700 at-rest posture.
+User=agentspaces
+Group=agentspaces
+StateDirectory=agentspaces
+
+# Least-privilege hardening. NoNewPrivileges blocks setuid/setgid escalation from
+# any child. ProtectSystem=full makes /usr, /boot, and /etc read-only (NOT strict,
+# which would also lock the project worktrees the agents must write). PrivateTmp
+# gives the service and its children an isolated /tmp. ProtectHome is deliberately
+# NOT set: the agents read and write the operator's project worktrees, which
+# commonly live under a home directory, so hiding /home would break worktree
+# access — the one hardening directive that conflicts with the product's purpose.
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+# Resource backstops bound the blast radius of the RAM/FD/process risks
+# so a runaway fails as a bounded cgroup denial instead of an unpredictable kernel
+# OOM kill of the daemon or unrelated host services. LimitNOFILE/LimitNPROC clear
+# the default 1024 FD and thread/process walls (~3 stdio pipes per provider + ~100
+# SSE sockets; ~7-11 threads x 100 agents). MemoryMax/TasksMax
+# are the cgroup caps for provider RAM (8-30 GB at N=100). MemoryMax is
+# OPERATOR-TUNABLE: 80% leaves headroom for the OS — pin an absolute value sized to
+# `100 x measured per-agent RSS + headroom` on the target host. TasksMax matches
+# LimitNPROC.
+LimitNOFILE=65536
+LimitNPROC=8192
+MemoryMax=80%
+TasksMax=8192
+
+[Install]
+WantedBy=multi-user.target

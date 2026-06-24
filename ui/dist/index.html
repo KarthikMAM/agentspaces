@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="auth-token" content="__TOKEN__" />
+    <!-- The __TOKEN__ placeholder is replaced at serve-time by the Rust server
+         (rust-embed template injection). The axum gateway injects the CSPRNG
+         loopback token into this meta tag before sending the HTML to the browser.
+         This is the real token acquisition mechanism — no separate fetch needed. -->
+    <title>AgentSpaces</title>
+    <script>
+      // FOUC prevention: apply persisted theme before first paint.
+      // Reads from localStorage (the zustand persist key) and sets data-theme
+      // + color-scheme on <html> synchronously before any CSS or React loads.
+      (function() {
+        try {
+          var stored = localStorage.getItem('agentspaces-ui-prefs');
+          var prefs = stored ? JSON.parse(stored) : null;
+          var theme = (prefs && prefs.state && prefs.state.theme) || 'primer-dark';
+          document.documentElement.setAttribute('data-theme', theme);
+          var scheme = theme === 'primer-light' ? 'light' : 'dark';
+          document.documentElement.style.colorScheme = scheme;
+        } catch(_) {
+          document.documentElement.setAttribute('data-theme', 'primer-dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CGN54pjV.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D3znlZrK.css">
+  </head>
+  <body class="bg-background text-foreground">
+    <div id="root"></div>
+  </body>
+</html>

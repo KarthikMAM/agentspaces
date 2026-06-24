@@ -1,0 +1,50 @@
+# AgentSpaces normalizer.
+#
+# The in-process connection-owning task per (task, role): drives an ACP session,
+# normalizes `session/update` into the unified Card schema, demultiplexes
+# subagent streams, and forwards the durable subset over a bounded mpsc to the
+# single-writer store. Performs NO global-seq assignment (that is the writer's
+# job on dequeue). Every shared dependency is inherited from the workspace
+# manifest so the whole workspace resolves one dependency tree.
+[package]
+name = "normalizer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces normalizer: in-process ACP session driver and card normalizer."
+
+[dependencies]
+# The domain types and seam traits (Card, WriteCmd, CancelToken, TaskId, StreamId,
+# etc.). Imported as `agentspaces_core` to avoid shadowing the sysroot `core`.
+agentspaces_core = { path = "../core", package = "core" }
+# The ACP client layer (connect_client, session lifecycle, PermissionDecision).
+acp = { path = "../acp" }
+# The ACP SDK types (SessionNotification, SessionUpdate, ContentChunk, etc.)
+# needed to normalize the raw update stream into Cards.
+agent-client-protocol = { workspace = true }
+# async-trait for the PermissionGate DIP seam (the trait has async methods).
+async-trait = { workspace = true }
+# thiserror backs the NormalizerError enum surfaced at the crate boundary.
+thiserror = { workspace = true }
+# tokio provides the bounded mpsc channel (backpressure), select! (cancellation),
+# the unbounded channel for receiving session updates from the ACP dispatch loop,
+# the process module for child reaping, and time for defense-in-depth timeouts.
+tokio = { workspace = true, features = ["sync", "macros", "process", "rt", "time"] }
+# Structured tracing at error, timeout, and backpressure points.
+tracing = { workspace = true }
+
+[dev-dependencies]
+# The async runtime + macros drive the deterministic ordering integration tests.
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time", "process"] }
+# Criterion for per-event hot-path benchmarks.
+criterion = { version = "0.5" }
+
+[[bench]]
+name = "normalize"
+harness = false
+
+[lints]
+workspace = true

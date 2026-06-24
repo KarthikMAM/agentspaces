@@ -1,0 +1,11 @@
+# Pins the workspace toolchain to the workspace-MAX MSRV across the full pinned
+# crate set (rmcp 1.7, ort 2.0-rc, fastembed 5.17, rusqlite 0.40, tokio 1.52,
+# axum 0.8, petgraph 0.8, blake3 1.8) — NOT axum's 1.75 floor alone. 1.96.0 is the
+# current stable and is >= every pinned crate's MSRV, so the whole workspace
+# builds on it. `rustfmt` + `clippy` back the
+# `cargo fmt --check` and `cargo clippy -- -D warnings` checks in the definition
+# of done.
+[toolchain]
+channel = "1.96.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

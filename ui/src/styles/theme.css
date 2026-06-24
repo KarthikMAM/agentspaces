@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/*
+ * Three-layer OKLCH token model per design §4.3.7:
+ * Layer 1: raw semantic tokens on [data-theme] selectors
+ * Layer 2: @theme inline maps them to Tailwind utilities (runtime-resolved)
+ * Layer 3: components consume only semantic utilities
+ */
+
+@custom-variant dark (&:where([data-theme="primer-dark"], [data-theme="primer-dark"] *));
+
+:root,
+[data-theme="primer-dark"] {
+  --background: oklch(0.16 0.01 260);
+  --foreground: oklch(0.93 0.01 260);
+  --muted: oklch(0.25 0.01 260);
+  --muted-foreground: oklch(0.65 0.01 260);
+  --border: oklch(0.30 0.01 260);
+  --primary: oklch(0.65 0.15 250);
+  --primary-foreground: oklch(0.98 0.01 260);
+  --card: oklch(0.19 0.01 260);
+  --card-foreground: oklch(0.93 0.01 260);
+  --destructive: oklch(0.55 0.2 25);
+  --success: oklch(0.65 0.17 145);
+  --ring: oklch(0.65 0.15 250);
+  color-scheme: dark;
+}
+
+[data-theme="primer-light"] {
+  --background: oklch(0.99 0.005 260);
+  --foreground: oklch(0.15 0.01 260);
+  --muted: oklch(0.95 0.005 260);
+  --muted-foreground: oklch(0.45 0.01 260);
+  --border: oklch(0.88 0.005 260);
+  --primary: oklch(0.50 0.18 250);
+  --primary-foreground: oklch(0.99 0.005 260);
+  --card: oklch(0.99 0.005 260);
+  --card-foreground: oklch(0.15 0.01 260);
+  --destructive: oklch(0.50 0.22 25);
+  --success: oklch(0.55 0.18 145);
+  --ring: oklch(0.50 0.18 250);
+  color-scheme: light;
+}
+
+[data-theme="high-contrast"] {
+  --background: oklch(0.0 0 0);
+  --foreground: oklch(1.0 0 0);
+  --muted: oklch(0.15 0 0);
+  --muted-foreground: oklch(0.75 0 0);
+  --border: oklch(0.50 0 0);
+  --primary: oklch(0.75 0.20 250);
+  --primary-foreground: oklch(0.0 0 0);
+  --card: oklch(0.08 0 0);
+  --card-foreground: oklch(1.0 0 0);
+  --destructive: oklch(0.65 0.25 25);
+  --success: oklch(0.75 0.20 145);
+  --ring: oklch(0.75 0.20 250);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-ring: var(--ring);
+}

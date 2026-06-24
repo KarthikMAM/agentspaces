@@ -1,0 +1,89 @@
+# AgentSpaces server — the integration hub.
+#
+# Builds the tokio multi-thread runtime, the axum gateway on 127.0.0.1, the
+# Path-A event bus, the thin orchestrator (implements core::RoleRunner), the
+# petgraph workflow engine, /search, the archivist driver, notifications, and the
+# REST-backed PermissionGate impl that wires the normalizer's deferred operator
+# gate-decision loop. Embeds the React SPA via rust-embed for single-binary
+# packaging. Every shared dependency inherits from the workspace manifest.
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "AgentSpaces server: axum gateway, event bus, orchestrator, workflow, and search."
+
+[dependencies]
+# Domain types and seam traits (RoleRunner, Store, CancelToken, Card, etc.).
+agentspaces_core = { path = "../core", package = "core" }
+# The durable store (SqliteStore implementing EventStore+PrefStore+Archiver).
+store = { path = "../store" }
+# The connection-owning normalizer (Normalizer, BusSink, PermissionGate, etc.).
+normalizer = { path = "../normalizer" }
+# ACP transport for provider launches (build_provider_agent, AcpTransport).
+acp = { path = "../acp" }
+# The MCP server exposing run_role (AgentSpacesMcp).
+mcp = { path = "../mcp" }
+# HTTP gateway — SSE and routing are built-in; no tower-http needed.
+axum = { workspace = true, features = ["macros"] }
+# Static asset embedding for single-binary packaging.
+rust-embed = { workspace = true }
+# MIME type detection for embedded assets.
+mime_guess = { workspace = true }
+# Workflow graph validation (reachability, dead-ends, SCC classification).
+petgraph = { workspace = true }
+# Async runtime: multi-thread work-stealing, channels, signal, time, process.
+tokio = { workspace = true, features = [
+    "rt-multi-thread", "macros", "sync", "signal", "time", "net", "process",
+] }
+# Runtime-agnostic CancellationToken (re-exported from core, used directly here).
+tokio-util = { workspace = true }
+# Stream adapters for SSE (BroadcastStream wrapper + stream combinators).
+tokio-stream = { version = "0.1", features = ["sync"] }
+# Stream trait and combinators for the SSE handler.
+futures = "0.3"
+# Binary-boundary error handling.
+anyhow = { workspace = true }
+# Structured observability at error, timeout, auth, and backpressure points.
+tracing = { workspace = true }
+# Tracing subscriber for stdout (the shipped in-process subscriber).
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Serde for request/response JSON payloads.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# CSPRNG loopback token via getrandom(&mut buf) — pinned to 0.2 API.
+getrandom = { workspace = true }
+# Constant-time token comparison (CWE-208 prevention).
+subtle = { workspace = true }
+# Error enums for the crate boundary.
+thiserror = { workspace = true }
+# async-trait for the RoleRunner impl and PermissionGate.
+async-trait = { workspace = true }
+
+[dev-dependencies]
+# Integration tests need the full runtime, macros, time, and net.
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time", "net", "sync"] }
+# Tower provides ServiceExt::oneshot for in-process testing.
+tower = { version = "0.5", features = ["util"] }
+# Temp directories for test databases.
+tempfile = "3"
+# Criterion for benchmark stubs.
+criterion = { version = "0.5" }
+
+[[bench]]
+name = "broadcast_fanout"
+harness = false
+
+[[bench]]
+name = "combined_pool"
+harness = false
+
+[[bench]]
+name = "search_latency"
+harness = false
+
+[lints]
+workspace = true
